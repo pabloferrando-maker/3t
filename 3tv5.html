@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trivial Químico: Enlace, Formulación y Mezclas</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --card-bg: #16213e;
+            --text-color: #e94560;
+            --text-light: #f1f1f1;
+            --cat-enlace: #4ecca3;
+            --cat-form: #e94560;
+            --cat-mezcla: #fcdab7; /* Color ajustado para contraste */
+            --cat-mezcla-text: #333;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { margin-top: 20px; text-align: center; color: var(--text-color); }
+
+        /* Setup Screen */
+        #setup-screen, #game-screen, #end-screen {
+            width: 90%;
+            max-width: 800px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .hidden { display: none !important; }
+
+        input {
+            padding: 10px;
+            margin: 5px;
+            border-radius: 5px;
+            border: none;
+            width: 200px;
+        }
+
+        button {
+            padding: 12px 24px;
+            margin: 10px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+        button:active { transform: scale(0.98); }
+        .btn-start { background-color: var(--cat-enlace); color: #000; }
+        
+        /* Game Screen */
+        #scoreboard {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            background: var(--card-bg);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .team-score {
+            padding: 10px;
+            border-radius: 5px;
+            min-width: 100px;
+        }
+        
+        .active-turn {
+            border: 2px solid var(--text-color);
+            background-color: rgba(233, 69, 96, 0.2);
+        }
+
+        #turn-indicator {
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .cat-btn {
+            padding: 40px;
+            font-size: 1.2rem;
+            color: #1a1a2e;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-enlace { background-color: var(--cat-enlace); }
+        .btn-form { background-color: var(--cat-form); color: white; }
+        .btn-mezcla { background-color: var(--cat-mezcla); color: var(--cat-mezcla-text); }
+
+        /* Question Modal */
+        #question-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .q-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .q-category { text-transform: uppercase; letter-spacing: 2px; font-weight: bold; margin-bottom: 10px; }
+        .q-text { font-size: 1.3rem; margin-bottom: 25px; line-height: 1.4; }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .option-btn {
+            background-color: #2a2a40;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            transition: background 0.3s;
+        }
+        .option-btn:hover { background-color: #3a3a55; }
+
+        .correct-answer { background-color: var(--cat-enlace) !important; color: black !important; }
+        .wrong-answer { background-color: var(--cat-form) !important; color: white !important; }
+
+        /* End Screen */
+        .winner-display {
+            font-size: 2rem;
+            color: var(--cat-enlace);
+            margin: 20px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- SETUP SCREEN -->
+    <div id="setup-screen">
+        <h1>⚗️ Trivial Químico Maestro ⚗️</h1>
+        <p>Configura los nombres de los 4 equipos para comenzar.</p>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
+            <input type="text" id="team1" placeholder="Nombre Equipo 1" value="Equipo Alfa">
+            <input type="text" id="team2" placeholder="Nombre Equipo 2" value="Equipo Beta">
+            <input type="text" id="team3" placeholder="Nombre Equipo 3" value="Equipo Gamma">
+            <input type="text" id="team4" placeholder="Nombre Equipo 4" value="Equipo Delta">
+        </div>
+        <br>
+        <button class="btn-start" onclick="startGame()">¡COMENZAR JUEGO!</button>
+        <p style="font-size: 0.8rem; opacity: 0.7;">Contiene 90 preguntas avanzadas de Enlace, Formulación y Mezclas.</p>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div id="game-screen" class="hidden">
+        <h1>Tablero de Juego</h1>
+        
+        <div id="scoreboard">
+            <!-- Scores injected via JS -->
+        </div>
+
+        <div id="turn-indicator">Turno de: <span id="current-team-name" style="color: var(--cat-enlace)"></span></div>
+
+        <h3>Elige una categoría:</h3>
+        <div class="category-grid">
+            <button class="cat-btn btn-enlace" onclick="pickQuestion('enlace')">
+                ENLACE QUÍMICO<br><span style="font-size:0.8rem">(Estructura y Propiedades)</span>
+            </button>
+            <button class="cat-btn btn-form" onclick="pickQuestion('formulacion')">
+                FORMULACIÓN<br><span style="font-size:0.8rem">(IUPAC y Tradicional)</span>
+            </button>
+            <button class="cat-btn btn-mezcla" onclick="pickQuestion('mezclas')">
+                TIPOS DE MEZCLAS<br><span style="font-size:0.8rem">(Sistemas Dispersos)</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- QUESTION MODAL -->
+    <div id="question-modal" class="hidden">
+        <div class="q-card">
+            <div class="q-category" id="modal-cat"></div>
+            <div class="q-text" id="modal-question"></div>
+            <div class="options-grid" id="modal-options">
+                <!-- Options injected JS -->
+            </div>
+            <button id="next-btn" class="hidden btn-start" onclick="closeModal()">Siguiente Turno</button>
+        </div>
+    </div>
+
+    <!-- END SCREEN -->
+    <div id="end-screen" class="hidden">
+        <h1>¡Juego Terminado!</h1>
+        <div class="winner-display" id="winner-text"></div>
+        <div id="final-scores"></div>
+        <button class="btn-start" onclick="location.reload()">Jugar de Nuevo</button>
+    </div>
+
+<script>
+    // --- DATABASE: 90 Questions (30 per category) ---
+    const database = {
+        enlace: [
+            { q: "¿Qué teoría justifica la geometría molecular basada en la repulsión de pares electrónicos?", opts: ["TRPECV", "Orbitales Moleculares", "Enlace de Valencia", "Hibridación"], a: 0 },
+            { q: "¿Cuál es la hibridación del carbono en el etino (acetileno)?", opts: ["sp", "sp2", "sp3", "dsp2"], a: 0 },
+            { q: "¿Qué tipo de fuerza intermolecular mantiene unidas las bases nitrogenadas en el ADN?", opts: ["Puentes de hidrógeno", "Fuerzas de London", "Enlace iónico", "Enlace covalente coordinado"], a: 0 },
+            { q: "¿Cómo varía la energía reticular en compuestos iónicos?", opts: ["Aumenta al disminuir el tamaño de los iones", "Disminuye al aumentar la carga", "Es constante para todos los haluros", "Depende solo de la masa molar"], a: 0 },
+            { q: "¿Qué elemento tiene la mayor electronegatividad en la escala de Pauling?", opts: ["Flúor", "Oxígeno", "Cloro", "Francio"], a: 0 },
+            { q: "¿Qué geometría presenta una molécula con hibridación sp3 y dos pares solitarios (ej. H2O)?", opts: ["Angular", "Tetraédrica pura", "Piramidal trigonal", "Lineal"], a: 0 },
+            { q: "¿Qué es el orden de enlace en la teoría de Orbitales Moleculares?", opts: ["(e- enlazantes - e- antienlazantes) / 2", "Suma de todos los electrones de valencia", "Número de enlaces sigma", "e- enlazantes + e- antienlazantes"], a: 0 },
+            { q: "¿Qué compuesto presenta enlace metálico?", opts: ["Bronce", "Cloruro de sodio", "Diamante", "Grafito"], a: 0 },
+            { q: "¿Qué sólido covalente es el mejor conductor térmico?", opts: ["Diamante", "Grafito", "Cuarzo", "Fullereno"], a: 0 },
+            { q: "¿Cuál de estos compuestos viola la regla del octeto por expansión?", opts: ["SF6", "CH4", "NH3", "H2O"], a: 0 },
+            { q: "¿El momento dipolar total del CO2 es...?", opts: ["Nulo (0)", "Alto", "Variable", "Igual al del enlace C=O"], a: 0 },
+            { q: "¿Qué tipo de enlace predomina en el HCl gas?", opts: ["Covalente polar", "Iónico", "Covalente apolar", "Metálico"], a: 0 },
+            { q: "¿Qué interacción explica el alto punto de ebullición del agua comparado con H2S?", opts: ["Puente de hidrógeno", "Dipolo-Dipolo simple", "Fuerzas de dispersión", "Enlace covalente"], a: 0 },
+            { q: "En el ion amonio (NH4+), el enlace formado por el par libre del N y el protón es...", opts: ["Covalente coordinado (dativo)", "Iónico", "Metálico", "Puente de hidrógeno"], a: 0 },
+            { q: "¿Qué hibridación tiene el Boro en el BF3?", opts: ["sp2", "sp3", "sp", "dsp3"], a: 0 },
+            { q: "¿La propiedad que mide la tendencia de un átomo a atraer electrones en un enlace es?", opts: ["Electronegatividad", "Afinidad electrónica", "Energía de ionización", "Carácter metálico"], a: 0 },
+            { q: "¿Qué tipo de sólido es el I2 (yodo)?", opts: ["Molecular", "Covalente reticular", "Iónico", "Metálico"], a: 0 },
+            { q: "¿Cuál es la geometría de la molécula PCl5?", opts: ["Bipirámide trigonal", "Octaédrica", "Tetraédrica", "Plana cuadrada"], a: 0 },
+            { q: "¿Qué orbitales se solapan para formar un enlace Pi (π)?", opts: ["Orbitales p laterales", "Orbitales s frontales", "Orbitales híbridos sp", "Orbital s y p"], a: 0 },
+            { q: "¿Cuál de los siguientes tiene mayor carácter iónico?", opts: ["CsF", "NaCl", "LiI", "HF"], a: 0 },
+            { q: "En la teoría de bandas, ¿qué diferencia a un semiconductor de un aislante?", opts: ["La banda prohibida (gap) es pequeña", "No tiene banda de conducción", "Las bandas están solapadas", "La banda de valencia está vacía"], a: 0 },
+            { q: "¿Qué sucede con la longitud de enlace al aumentar el orden de enlace?", opts: ["Disminuye", "Aumenta", "No cambia", "Depende de la masa"], a: 0 },
+            { q: "¿Cuál es la fuerza intermolecular más débil?", opts: ["Fuerzas de London", "Dipolo-Dipolo", "Ion-Dipolo", "Puente de hidrógeno"], a: 0 },
+            { q: "¿Qué es la energía de resonancia?", opts: ["Estabilización extra por deslocalización electrónica", "Energía para romper un doble enlace", "Energía de vibración molecular", "Energía de la red cristalina"], a: 0 },
+            { q: "¿Qué especie es isoelectrónica con el gas noble Neón?", opts: ["O2-", "Cl-", "Ca2+", "K+"], a: 0 },
+            { q: "¿Qué modelo explica la maleabilidad de los metales?", opts: ["Mar de electrones", "Redes covalentes", "Empaquetamiento iónico", "Hibridación d2sp3"], a: 0 },
+            { q: "¿Cuántos enlaces sigma y pi hay en el N2?", opts: ["1 sigma, 2 pi", "2 sigma, 1 pi", "3 sigma", "1 sigma, 1 pi"], a: 0 },
+            { q: "¿Cuál de estos iones es paramagnético según TOM?", opts: ["O2- (superóxido)", "F-", "Na+", "Ca2+"], a: 0 },
+            { q: "¿El enlace en el grafito dentro de una lámina es...?", opts: ["Covalente", "Van der Waals", "Iónico", "Metálico"], a: 0 },
+            { q: "¿La geometría 'Balancín' o 'Sube y baja' corresponde a qué formula general?", opts: ["AX4E", "AX3E2", "AX5", "AX2E3"], a: 0 }
+        ],
+        formulacion: [
+            { q: "¿Cuál es la fórmula del Ácido Sulfúrico?", opts: ["H2SO4", "H2SO3", "HSO4", "H2S"], a: 0 },
+            { q: "¿Cómo se nombra Fe2O3 en la nomenclatura de Stock?", opts: ["Óxido de hierro (III)", "Óxido férrico", "Trióxido de dihierro", "Óxido de hierro (II)"], a: 0 },
+            { q: "¿Qué compuesto es el KMnO4?", opts: ["Permanganato de potasio", "Manganato de potasio", "Peróxido de manganeso", "Manganito potásico"], a: 0 },
+            { q: "¿Cuál es el nombre sistemático del agua oxidada (H2O2)?", opts: ["Peróxido de hidrógeno", "Dióxido de dihidrógeno", "Agua oxigenada", "Óxido ácido"], a: 0 },
+            { q: "La fórmula del ion dicromato es...", opts: ["Cr2O7 (2-)", "CrO4 (2-)", "Cr2O3", "CrO3"], a: 0 },
+            { q: "¿Qué tipo de compuesto es el CaH2?", opts: ["Hidruro metálico", "Hidrácido", "Sal ácida", "Hidróxido"], a: 0 },
+            { q: "¿Cuál es la fórmula de la fosfina (fosfano)?", opts: ["PH3", "P2H4", "H3PO4", "PO3"], a: 0 },
+            { q: "¿Qué nombre recibe el HCl en disolución acuosa?", opts: ["Ácido clorhídrico", "Cloruro de hidrógeno", "Clorito de hidrógeno", "Ácido clórico"], a: 0 },
+            { q: "¿Qué es una sal haloidea?", opts: ["Metal + No Metal (sin oxígeno)", "Metal + Oxígeno", "Metal + No Metal + Oxígeno", "Hidrógeno + No Metal"], a: 0 },
+            { q: "La fórmula del Bicarbonato de Sodio es...", opts: ["NaHCO3", "Na2CO3", "NaH2CO3", "Na(CO3)2"], a: 0 },
+            { q: "¿El estado de oxidación del azufre en el SO3 es?", opts: ["+6", "+4", "+2", "-2"], a: 0 },
+            { q: "¿Cómo se formula el catión amonio?", opts: ["NH4+", "NH3+", "NH2-", "Am+"], a: 0 },
+            { q: "¿Cuál es el nombre de HClO4?", opts: ["Ácido perclórico", "Ácido clórico", "Ácido cloroso", "Ácido hipocloroso"], a: 0 },
+            { q: "¿Fórmula del hidróxido de aluminio?", opts: ["Al(OH)3", "AlOH", "Al3OH", "Al(OH)2"], a: 0 },
+            { q: "¿Qué compuesto es Na2O2?", opts: ["Peróxido de sodio", "Óxido de sodio", "Superóxido de sodio", "Dióxido de sodio"], a: 0 },
+            { q: "¿El nombre IUPAC 2005 para O7Cl2 es...?", opts: ["Dicloruro de heptaoxígeno", "Heptaóxido de dicloro", "Anhídrido perclórico", "Óxido de cloro (VII)"], a: 0 },
+            { q: "¿Qué es el 'Agua Regia'?", opts: ["Mezcla de HCl y HNO3", "Ácido sulfúrico concentrado", "Agua destilada pura", "Solución saturada de sal"], a: 0 },
+            { q: "¿Fórmula del Hipoclorito de sodio (lejía)?", opts: ["NaClO", "NaClO2", "NaClO3", "NaCl"], a: 0 },
+            { q: "El compuesto CH3-COOH es...", opts: ["Ácido acético (etanoico)", "Ácido fórmico", "Etanol", "Acetona"], a: 0 },
+            { q: "¿Qué es un Hidruro no metálico de los grupos 16 y 17?", opts: ["Un hidrácido (al disolverse)", "Una sal volátil", "Un óxido básico", "Un hidróxido"], a: 0 },
+            { q: "¿Fórmula del cianuro de potasio?", opts: ["KCN", "KSCN", "K2CN", "PCN"], a: 0 },
+            { q: "¿Cuál es el nombre tradicional de N2O5?", opts: ["Anhídrido nítrico", "Óxido nitroso", "Pentóxido de dinitrógeno", "Óxido nítrico"], a: 0 },
+            { q: "¿Estado de oxidación del O en los superóxidos?", opts: ["-1/2", "-1", "-2", "0"], a: 0 },
+            { q: "¿Fórmula del Ácido Ortofosfórico?", opts: ["H3PO4", "HPO3", "H4P2O7", "H3PO3"], a: 0 },
+            { q: "¿Qué compuesto es Hg2Cl2?", opts: ["Cloruro de mercurio (I) (Calomelanos)", "Cloruro de mercurio (II)", "Dicloruro de mercurio", "Clorito mercúrico"], a: 0 },
+            { q: "¿Qué nombre recibe el radical -OH en química orgánica?", opts: ["Hidroxilo", "Carboxilo", "Carbonilo", "Éter"], a: 0 },
+            { q: "El ozono es una forma alotrópica de fórmula...", opts: ["O3", "O2", "O4", "O"], a: 0 },
+            { q: "¿Cómo se llama el Cu(NO3)2?", opts: ["Nitrato de cobre (II)", "Nitrito de cobre", "Nitrato cuproso", "Nitruro de cobre"], a: 0 },
+            { q: "¿Cuál es la fórmula de la cal viva?", opts: ["CaO", "Ca(OH)2", "CaCO3", "CaSO4"], a: 0 },
+            { q: "¿El anión Azida tiene fórmula...?", opts: ["N3(-)", "N(-3)", "NH2(-)", "Az(-)"], a: 0 }
+        ],
+        mezclas: [
+            { q: "¿Qué efecto óptico permite distinguir un coloide de una disolución verdadera?", opts: ["Efecto Tyndall", "Efecto Doppler", "Efecto Joule", "Difracción de Rayos X"], a: 0 },
+            { q: "Una mezcla homogénea de metales se denomina...", opts: ["Aleación", "Suspensión", "Amalgama (si lleva Hg)", "Compuesto"], a: 0 },
+            { q: "¿Qué método separa líquidos con diferentes puntos de ebullición?", opts: ["Destilación fraccionada", "Decantación", "Filtración", "Centrifugación"], a: 0 },
+            { q: "¿Qué es un azeótropo?", opts: ["Mezcla líquida que hierve a temperatura constante", "Mezcla heterogénea", "Un coloide inestable", "Una disolución sobresaturada"], a: 0 },
+            { q: "¿Qué propiedad coligativa explica el uso de sal en carreteras heladas?", opts: ["Descenso crioscópico", "Aumento ebulloscópico", "Presión osmótica", "Presión de vapor"], a: 0 },
+            { q: "¿La mayonesa es un ejemplo de...?", opts: ["Emulsión", "Aerosol", "Sol", "Gel"], a: 0 },
+            { q: "¿Qué método se usa para separar pigmentos de una tinta?", opts: ["Cromatografía", "Cristalización", "Lixiviación", "Tamizado"], a: 0 },
+            { q: "En una suspensión, las partículas...", opts: ["Sedimentan con el tiempo", "Nunca sedimentan", "Son menores a 1 nm", "Son transparentes"], a: 0 },
+            { q: "¿Qué expresa la Ley de Raoult?", opts: ["Presión de vapor en soluciones ideales", "Solubilidad de gases", "Presión osmótica", "Punto de congelación"], a: 0 },
+            { q: "¿Cuál es la unidad de concentración: moles soluto / kg disolvente?", opts: ["Molalidad", "Molaridad", "Normalidad", "Fracción molar"], a: 0 },
+            { q: "¿Qué tipo de coloide es la niebla?", opts: ["Aerosol líquido", "Aerosol sólido", "Espuma", "Emulsión"], a: 0 },
+            { q: "¿El movimiento errático de partículas coloidales se llama?", opts: ["Movimiento Browniano", "Movimiento Newtoniano", "Difusión simple", "Ósmosis"], a: 0 },
+            { q: "¿Qué método separa un sólido insoluble de un líquido?", opts: ["Filtración", "Destilación", "Cristalización", "Sublimación"], a: 0 },
+            { q: "¿Cómo se llama la separación magnética de mezclas?", opts: ["Imantación", "Tamizado", "Levigación", "Electrólisis"], a: 0 },
+            { q: "¿Qué es una disolución sobresaturada?", opts: ["Contiene más soluto del admisible en equilibrio", "Contiene el máximo soluto", "Tiene poco soluto", "No conduce electricidad"], a: 0 },
+            { q: "¿El humo es un ejemplo de...?", opts: ["Aerosol sólido", "Niebla", "Emulsión", "Sol sólido"], a: 0 },
+            { q: "Para separar agua y aceite (inmiscibles), usamos...", opts: ["Embudo de decantación", "Destilación", "Filtro de papel", "Evaporación"], a: 0 },
+            { q: "¿Qué factor NO afecta a las propiedades coligativas?", opts: ["La naturaleza química del soluto", "La cantidad de partículas", "El disolvente", "La temperatura"], a: 0 },
+            { q: "¿La piedra pómez es un ejemplo de...?", opts: ["Espuma sólida", "Gel", "Sol sólido", "Emulsión sólida"], a: 0 },
+            { q: "¿Qué es la ósmosis inversa?", opts: ["Paso de disolvente de mayor a menor concentración aplicando presión", "Paso natural de disolvente", "Filtración por gravedad", "Destilación rápida"], a: 0 },
+            { q: "¿La solubilidad de los gases en líquidos generalmente...", opts: ["Disminuye al aumentar la temperatura", "Aumenta al aumentar la temperatura", "No cambia con la temperatura", "Depende solo del volumen"], a: 0 },
+            { q: "¿Qué método usarías para obtener sal del agua de mar?", opts: ["Evaporación / Cristalización", "Filtración", "Decantación", "Centrifugación"], a: 0 },
+            { q: "Una mezcla de arena y limaduras de hierro es...", opts: ["Heterogénea", "Homogénea", "Coloidal", "Una disolución sólida"], a: 0 },
+            { q: "¿Qué es la lixiviación?", opts: ["Extracción sólido-líquido con disolvente", "Separación por densidad", "Separación por punto de fusión", "Lavado de gases"], a: 0 },
+            { q: "¿El queso y la mantequilla son ejemplos de...?", opts: ["Geles / Emulsiones sólidas", "Soles", "Aerosoles", "Disoluciones verdaderas"], a: 0 },
+            { q: "¿Qué Ley describe la solubilidad de un gas en función de la presión?", opts: ["Ley de Henry", "Ley de Dalton", "Ley de Raoult", "Ley de Boyle"], a: 0 },
+            { q: "¿Cuál es el tamaño aproximado de partículas en una disolución verdadera?", opts: ["< 1 nm", "1 - 100 nm", "> 100 nm", "Visible a simple vista"], a: 0 },
+            { q: "¿Qué método separa sustancias basado en la velocidad de migración en un medio poroso?", opts: ["Electroforesis (o Cromatografía)", "Centrifugación", "Decantación", "Tamizado"], a: 0 },
+            { q: "¿La sangre es técnicamente...?", opts: ["Una suspensión coloidal compleja", "Una disolución homogénea", "Un compuesto puro", "Un aerosol líquido"], a: 0 },
+            { q: "Para purificar un sólido impuro, se suele usar...", opts: ["Recristalización", "Destilación", "Tamizado", "Decantación"], a: 0 }
+        ]
+    };
+
+    // --- GAME LOGIC ---
+    let teams = [];
+    let scores = [0, 0, 0, 0];
+    let currentTurn = 0; // Index of team 0-3
+    let usedQuestions = { enlace: [], formulacion: [], mezclas: [] };
+    let totalQuestionsAnswered = 0;
+    const maxQuestions = 90; // End game condition if desired, or play until tired
+
+    function startGame() {
+        const t1 = document.getElementById('team1').value || "Equipo 1";
+        const t2 = document.getElementById('team2').value || "Equipo 2";
+        const t3 = document.getElementById('team3').value || "Equipo 3";
+        const t4 = document.getElementById('team4').value || "Equipo 4";
+        teams = [t1, t2, t3, t4];
+
+        document.getElementById('setup-screen').classList.add('hidden');
+        document.getElementById('game-screen').classList.remove('hidden');
+        
+        updateScoreboard();
+        updateTurnDisplay();
+    }
+
+    function updateScoreboard() {
+        const board = document.getElementById('scoreboard');
+        board.innerHTML = '';
+        teams.forEach((team, index) => {
+            const div = document.createElement('div');
+            div.className = `team-score ${index === currentTurn ? 'active-turn' : ''}`;
+            div.innerHTML = `<div style="font-weight:bold; color:var(--text-color)">${team}</div>
+                             <div style="font-size:1.5rem">${scores[index]} Pts</div>`;
+            board.appendChild(div);
+        });
+    }
+
+    function updateTurnDisplay() {
+        document.getElementById('current-team-name').innerText = teams[currentTurn];
+        updateScoreboard(); // Refresh styling for active turn
+    }
+
+    function pickQuestion(category) {
+        // Check if questions remain
+        if (usedQuestions[category].length >= database[category].length) {
+            alert("¡Se han acabado las preguntas de esta categoría! Elige otra.");
+            return;
+        }
+
+        // Random selection that hasn't been used
+        let randomIndex;
+        do {
+            randomIndex = Math.floor(Math.random() * database[category].length);
+        } while (usedQuestions[category].includes(randomIndex));
+
+        usedQuestions[category].push(randomIndex);
+        const qData = database[category][randomIndex];
+        
+        showModal(category, qData);
+    }
+
+    function showModal(category, qData) {
+        const modal = document.getElementById('question-modal');
+        const catTitle = document.getElementById('modal-cat');
+        const qText = document.getElementById('modal-question');
+        const optsDiv = document.getElementById('modal-options');
+        const nextBtn = document.getElementById('next-btn');
+
+        modal.classList.remove('hidden');
+        nextBtn.classList.add('hidden'); // Hide next button initially
+        
+        // Setup content
+        catTitle.innerText = category.toUpperCase();
+        catTitle.style.color = category === 'enlace' ? 'var(--cat-enlace)' : 
+                               (category === 'formulacion' ? 'var(--cat-form)' : 'var(--cat-mezcla)');
+        qText.innerText = qData.q;
+        
+        optsDiv.innerHTML = '';
+
+        // Shuffle options for display but keep track of correct answer
+        // To keep it simple in this logic, we will check against the original index
+        // qData.a is the index of the correct answer in qData.opts
+        
+        // Create an array of indices [0, 1, 2, 3] and shuffle them
+        let indices = [0, 1, 2, 3];
+        indices.sort(() => Math.random() - 0.5);
+
+        indices.forEach(idx => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = qData.opts[idx];
+            btn.onclick = () => handleAnswer(idx, qData.a, btn, indices, qData.opts);
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(selectedIdx, correctIdx, btnElement, allIndices, allOptsText) {
+        // Disable all buttons
+        const allBtns = document.querySelectorAll('.option-btn');
+        allBtns.forEach(b => b.disabled = true);
+
+        const isCorrect = (selectedIdx === correctIdx);
+
+        if (isCorrect) {
+            btnElement.classList.add('correct-answer');
+            scores[currentTurn] += 10; // 10 points per correct answer
+        } else {
+            btnElement.classList.add('wrong-answer');
+            // Highlight the correct one
+            allBtns.forEach((b, i) => {
+                // Find which button has the correct text (simplest way given shuffle)
+                if (b.innerText === allOptsText[correctIdx]) {
+                    b.classList.add('correct-answer');
+                }
+            });
+        }
+
+        updateScoreboard();
+        document.getElementById('next-btn').classList.remove('hidden');
+        totalQuestionsAnswered++;
+    }
+
+    function closeModal() {
+        document.getElementById('question-modal').classList.add('hidden');
+        
+        // Check End Game condition (e.g., if everyone has played enough or manually)
+        // For this version, infinite loop until reload, or manually triggered.
+        // Let's just switch turn.
+        
+        currentTurn = (currentTurn + 1) % 4;
+        updateTurnDisplay();
+    }
+
+    // Optional: End Game manual trigger logic not included to keep UI clean, 
+    // but the scores update dynamically.
+</script>
+
+</body>
+</html>
